@@ -1,8 +1,12 @@
 """模型、存储、渲染与 CLI 端到端测试。"""
 
 import contextlib
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import datetime
@@ -12,7 +16,7 @@ from quicktodo import TodoStore
 from quicktodo.cli import main
 from quicktodo.core.model import Todo, sort_todos
 from quicktodo.core.render import render_list, render_stats_text
-from cjktable import width as display_width
+from quicktodo._vendor.cjktable import width as display_width
 
 
 class ModelTest(unittest.TestCase):
@@ -59,6 +63,35 @@ class StoreTest(unittest.TestCase):
         again = TodoStore(self.path)
         self.assertEqual(again.data["next_id"], 4)
         self.assertEqual(len(again.todos()), 3)
+
+    def test_stale_store_reloads_before_write(self):
+        stale = TodoStore(self.path)
+        self.store.add("第四条")
+        stale.add("第五条")
+        again = TodoStore(self.path)
+        self.assertCountEqual([t.text for t in again.todos()],
+                              ["高优先", "中优先", "低优先", "第四条", "第五条"])
+        self.assertEqual(again.data["next_id"], 6)
+
+    def test_concurrent_process_adds_are_not_lost(self):
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+
+        def add(index):
+            return subprocess.run(
+                [sys.executable, "-m", "quicktodo", "--store", str(self.path),
+                 "add", f"task-{index}"],
+                env=env, capture_output=True,
+            )
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(add, range(8)))
+        for result in results:
+            self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8"))
+        again = TodoStore(self.path)
+        self.assertEqual(len(again.todos()), 11)
+        self.assertEqual(sorted(t.id for t in again.todos()), list(range(1, 12)))
+        self.assertEqual(again.data["next_id"], 12)
+        self.assertEqual(list(self.path.parent.glob("*.tmp")), [])
 
     def test_mark_done_and_undo(self):
         todo = self.store.mark_done(2)
@@ -191,6 +224,15 @@ class CliTest(unittest.TestCase):
         data = json.loads(out)
         self.assertEqual(data["count"], 1)
         self.assertEqual(data["todos"][0]["text"], "任务A")
+
+    def test_legacy_encoding_help(self):
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+        result = subprocess.run(
+            [sys.executable, "-m", "quicktodo", "--help"],
+            env=env, capture_output=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8"))
+        self.assertIn("待办", result.stdout.decode("utf-8"))
 
     def test_corrupt_store(self):
         Path(self.store_path).write_text("{broken", encoding="utf-8")

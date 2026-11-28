@@ -3,30 +3,63 @@ name: CI
 on:
   push:
     branches: [main, master]
+    tags: ["v*"]
   pull_request:
 
 jobs:
+  build:
+    name: 构建发行产物
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 安装构建工具
+        run: python -m pip install build twine
+      - name: 构建 wheel 与 sdist
+        run: python -m build
+      - name: 检查发行元数据
+        run: python -m twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quicktodo-dist
+          path: dist/*
+          if-no-files-found: error
+
   test:
     name: 测试(${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: build
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-15-intel]
         python: ["3.9", "3.11", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - name: 安装自研排版微库 cjktable
-        run: pip install git+https://github.com/JAKE1266/cjktable.git
+      - uses: actions/download-artifact@v4
+        with:
+          name: quicktodo-dist
+          path: ${{ runner.temp }}/quicktodo-dist
+      - name: 在仓库外安装真实 wheel
+        run: >-
+          python -c "import glob, subprocess, sys;
+          wheels=glob.glob(sys.argv[1]+'/*.whl');
+          assert len(wheels)==1, wheels;
+          subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--no-deps', wheels[0]])"
+          "${{ runner.temp }}/quicktodo-dist"
+      - name: 检查已安装依赖
+        run: python -m pip check
+      - name: 创建仓库外测试目录
+        shell: bash
+        run: mkdir -p "${{ runner.temp }}/quicktodo-smoke"
+      - name: 验证已安装发行包
+        working-directory: ${{ runner.temp }}/quicktodo-smoke
+        run: python "${{ github.workspace }}/tests/smoke_installed.py"
       - name: 运行单元测试
-        run: python -m unittest discover -s tests -v
-      - name: 冒烟测试(添加 → 列表 → 完成 → 清理)
-        run: |
-          python -m quicktodo --version
-          python -m quicktodo --store smoke.json add "冒烟测试" -p 高
-          python -m quicktodo --store smoke.json list
-          python -m quicktodo --store smoke.json done 1
-          python -m quicktodo --store smoke.json clear-done
+        working-directory: ${{ runner.temp }}/quicktodo-smoke
+        run: python -m unittest discover -s "${{ github.workspace }}/tests" -v

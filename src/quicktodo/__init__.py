@@ -11,6 +11,6 @@
 from quicktodo.core.model import PRIORITIES, Todo
 from quicktodo.core.store import TodoStore
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 __all__ = ["PRIORITIES", "Todo", "TodoStore", "__version__"]

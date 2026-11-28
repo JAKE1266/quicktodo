@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from cjktable import table as cjk_table
+from quicktodo._vendor.cjktable import table as cjk_table
 
 from quicktodo.core.model import Todo
 

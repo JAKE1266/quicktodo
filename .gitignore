@@ -28,3 +28,5 @@ Thumbs.db
 
 # 待办数据(个人内容,绝不入库)
 todos.json
+*.json.tmp
+*.json.lock
