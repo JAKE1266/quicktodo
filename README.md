@@ -1,0 +1,105 @@
+# quicktodo
+
+> 零依赖的待办清单:优先级排序、完成可撤销、JSON 原子存储。
+> 与 [CashBook](https://github.com/JAKE1266/cashbook)(记账)、
+> [pomo](https://github.com/JAKE1266/pomo)(番茄钟)组成个人效率三件套。
+
+![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Dependencies](https://img.shields.io/badge/dependencies-cjktable%20%28self--built%29-blue)
+![Tests](https://img.shields.io/badge/tests-17%20passing-success)
+
+## ✨ 特性
+
+- 🎯 **优先级**:高 / 中 / 低;列表未完成在前(高>中>低),已完成收尾
+- ↩️ **完成可撤销**:`done` 后反悔?`undo` 一条命令恢复
+- 🧹 **批量与清理**:`done 1 2 3` 批量完成;`clear-done` 一键清掉已完成
+- 💾 **原子存储**:JSON 临时文件 + 原子替换,断电不损坏;`--store` 随意分库
+- 🖥 **中文友好**:cjktable 对齐表格,✔ 完成标记
+- 📤 **`--json`**:`list` / `stats` 均支持结构化输出
+- 🧪 **17 个单元测试**;GitHub Actions 三系统 × 三 Python 版本 CI(全流程冒烟)
+
+## 📦 安装
+
+```bash
+git clone https://github.com/JAKE1266/quicktodo.git
+cd quicktodo
+python -m quicktodo --help     # 克隆即用
+
+pip install .                  # 或安装为命令(获得 quicktodo 命令)
+```
+
+## 🚀 快速上手
+
+```bash
+quicktodo add "写周报" -p 高
+quicktodo add "买牛奶"
+quicktodo list                     # 未完成在前
+quicktodo done 1 2                 # 批量完成
+quicktodo list --done              # 只看已完成
+quicktodo undo 1                   # 反悔
+quicktodo rm 3                     # 删除
+quicktodo clear-done               # 清除全部已完成
+quicktodo stats                    # 统计
+```
+
+### 效果预览
+
+```
+ID  状态    优先级  任务      创建时间
+--  ------  ------  --------  -------------------
+ 1  待办    高      写周报    2026-11-28 17:54:17
+ 3  待办    低      整理归档  2026-11-28 17:54:18
+ 2  ✔ 完成  中      买牛奶    2026-11-28 17:54:18
+
+待办 2 / 已完成 1 / 总数 3
+```
+
+## ❓ 常见问题
+
+**Q: 数据存哪?**
+默认 `~/.quicktodo/todos.json`,纯本地;`--store` 可按项目/场景分库。
+
+**Q: done 之后反悔了?**
+`quicktodo undo ID` 恢复为待办;已完成的条目排列表尾并打 ✔。
+
+**Q: 重复 done 同一 ID 会怎样?**
+明确提示"本来就是已完成状态"并以退出码 1 结束,不会静默通过。
+
+**Q: 想发布到 PyPI?**
+`quicktodo` 是占位名,发布前请在 `pyproject.toml` 换一个未被占用的名字。
+
+## 📁 项目结构
+
+```
+quicktodo/
+├── .github/workflows/ci.yml   # CI:三系统 × Python 3.9-3.13(全流程冒烟)
+├── src/quicktodo/
+│   ├── core/
+│   │   ├── model.py           # Todo 模型 + 优先级排序规则
+│   │   ├── store.py           # JSON 存储(原子写入、CRUD、undo)
+│   │   └── render.py          # 列表与统计渲染(排版来自 cjktable)
+│   └── cli.py                 # 命令行入口
+├── tests/                     # 17 个单元测试
+└── pyproject.toml
+```
+
+## 🧪 开发与测试
+
+```bash
+PYTHONPATH="src;../cjktable/src" python -m unittest discover -s tests -v
+```
+
+## 🗺 路线图
+
+- [ ] 截止日期与到期提醒
+- [ ] `--sort created|priority` 排序切换
+- [ ] 与 pomo 联动:对某条待办直接开番茄钟
+
+## 📄 许可证
+
+[MIT](LICENSE) —— 可自由使用、修改与分发。
+
+---
+
+*同系列项目:[PyToolBox](https://github.com/JAKE1266/py-toolbox) · [CashBook](https://github.com/JAKE1266/cashbook) · [gitdash](https://github.com/JAKE1266/gitdash) · [DevBox](https://github.com/JAKE1266/devbox) · [csvq](https://github.com/JAKE1266/csvq) · [cjktable](https://github.com/JAKE1266/cjktable) · [duviz](https://github.com/JAKE1266/duviz) · [httpoke](https://github.com/JAKE1266/httpoke) · [mdown](https://github.com/JAKE1266/mdown) · [msite](https://github.com/JAKE1266/msite) · [crony](https://github.com/JAKE1266/crony) · [pomo](https://github.com/JAKE1266/pomo) · [termplot](https://github.com/JAKE1266/termplot) · [filewatch](https://github.com/JAKE1266/filewatch) · [packpeek](https://github.com/JAKE1266/packpeek) · [statline](https://github.com/JAKE1266/statline) · [difftool](https://github.com/JAKE1266/difftool) · [wordfreq](https://github.com/JAKE1266/wordfreq) · [hexview](https://github.com/JAKE1266/hexview)*

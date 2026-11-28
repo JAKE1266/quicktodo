@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quicktodo"
+version = "1.0.0"
+description = "quicktodo —— 零依赖的待办清单命令行工具:优先级 / 完成撤销 / 批量操作 / JSON 原子存储(渲染复用 cjktable)"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    # 自研终端排版微库(CJK 对齐),与项目集共同维护
+    "cjktable @ git+https://github.com/JAKE1266/cjktable.git",
+]
+license = { text = "MIT" }
+authors = [{ name = "JAKE1266" }]
+keywords = ["todo", "task", "checklist", "productivity", "cli"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Chinese (Simplified)",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Scheduling",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://github.com/JAKE1266/quicktodo"
+Issues = "https://github.com/JAKE1266/quicktodo/issues"
+
+[project.scripts]
+quicktodo = "quicktodo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
